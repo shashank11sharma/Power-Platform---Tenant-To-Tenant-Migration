@@ -44,7 +44,17 @@ Use least privilege and protect the certificate private key. Never put tokens, p
 
 Run these commands from this project directory.
 
-1. Copy `environments.sample.csv` to `environments.csv`. Add one row per source environment using its environment ID and Dataverse organization URL. Leave the URL blank if the environment has no Dataverse database.
+1. Export the environments visible to your signed-in Power Platform administrator. Install the administration module if needed, then run the export script from this project directory:
+
+   ```powershell
+   Install-Module Microsoft.PowerApps.Administration.PowerShell -Scope CurrentUser
+   Import-Module Microsoft.PowerApps.Administration.PowerShell
+   .\Export-PowerPlatformEnvironmentMap.ps1 -Login
+   ```
+
+   `-Login` prompts for Power Platform admin sign-in. If already signed in, omit it. By default, the script writes `environments.csv` and `environment-discovery-audit.csv` in the current directory. Use `-OutputCsv` and `-AuditCsv` to choose different paths. The map contains environment IDs and discovered Dataverse URLs; URLs that cannot be discovered are left blank. Review the audit CSV for environments that need follow-up.
+
+   If you cannot use the export script, copy `environments.sample.csv` to `environments.csv` and enter the values manually:
 
    ```csv
    EnvironmentId,DataverseUrl,EnvironmentType
@@ -78,6 +88,19 @@ Run these commands from this project directory.
    `-EnvironmentMapCsv` is optional. The certificate must be available in the current user's or local machine's certificate store and have an accessible RSA private key. The delegated session may require interactive renewal.
 
 4. Review `Action_Required_Blockers.csv` and `Discovery_Summary.json` first. Then reconcile inventory counts and representative app, group, flow, Dataverse, and Copilot findings with authorized tenant administrators.
+
+## PowerShell scripts in this folder
+
+All scripts require Windows PowerShell 7.2 or newer. Run them from this project directory unless you provide explicit paths.
+
+| Script | Purpose and use |
+|---|---|
+| [Export-PowerPlatformEnvironmentMap.ps1](./Export-PowerPlatformEnvironmentMap.ps1) | Exports environments visible to the signed-in Power Platform administrator. See Quick start; `-Login` prompts for sign-in. Writes `environments.csv` and `environment-discovery-audit.csv` by default. |
+| [Invoke-PowerPlatformDiscovery-Hybrid.ps1](./Invoke-PowerPlatformDiscovery-Hybrid.ps1) | Main read-only discovery. See Quick start for the full command. Requires tenant ID, app client ID, and certificate thumbprint; the environment CSV is optional. |
+| [Invoke-DiscoveryGapAudit.ps1](./Invoke-DiscoveryGapAudit.ps1) | Runs a read-only follow-up coverage audit against discovery reports and the environment map. Example: <br>`.\Invoke-DiscoveryGapAudit.ps1 -ReportPath 'C:\PPDiscovery\Run01' -EnvironmentMapCsv '.\environments.csv' -OutputPath 'C:\PPDiscovery\GapAudit'` |
+| [Add-DataverseDiscoveryAppUsers.ps1](./Add-DataverseDiscoveryAppUsers.ps1) | Reviews or provisions an application user across environments in a CSV. Without `-Apply`, it only reports a dry run. Example dry run: <br>`.\Add-DataverseDiscoveryAppUsers.ps1 -TenantId '<SOURCE-TENANT-GUID>' -ClientId '<APP-REGISTRATION-CLIENT-GUID>' -EnvironmentCsv '.\environments.csv'` <br>**Do not use `-Apply` without explicit approval:** the endpoint initially grants the Dataverse System Administrator role. Reduce privileges immediately after provisioning. |
+| [Set-PPDiscoveryReaderRole.ps1](./Set-PPDiscoveryReaderRole.ps1) | Checks whether a service principal has the Power Platform Reader role at tenant scope. Read-only by default: <br>`.\Set-PPDiscoveryReaderRole.ps1 -TenantId '<SOURCE-TENANT-GUID>' -EnterpriseAppObjectId '<SERVICE-PRINCIPAL-OBJECT-GUID>'` <br>`-Assign` requests a role assignment and requires confirmation; use only with the appropriate administrator approval. |
+| [Apply-All-Discovery-Fixes.ps1](./Apply-All-Discovery-Fixes.ps1) | Applies supported code patches to a target script and creates a timestamped backup. It requires `Fix-InventoryPagination.ps1`, `Fix-InventoryPagination-V2.ps1`, and `Fix-DiscoveryRemaining.ps1` in this folder. Those companion scripts are not currently present, so this patch runner is **not runnable as packaged**. Do not run it unless the missing files have been obtained from a trusted source and reviewed. |
 
 ## Output and handling
 
