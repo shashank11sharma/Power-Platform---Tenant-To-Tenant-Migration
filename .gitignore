@@ -1,0 +1,17 @@
+# Tenant-specific or generated CSV data
+*.csv
+!**/environments.sample.csv
+
+# Certificates and private-key material
+*.cer
+*.crt
+*.cert
+*.pem
+*.pfx
+*.p12
+*.p7b
+*.p7c
+*.der
+*.key
+*.jks
+*.keystore
